@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: arcodesk-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: change_me_local
+      POSTGRES_DB: arcomix_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d arcomix_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: arcodesk-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: change_me_local
+      DB_NAME: arcomix_db
+      JWT_SECRET: troque_este_segredo_por_um_de_32_caracteres_ou_mais
+      JWT_EXPIRES_IN: 8h
+      BCRYPT_ROUNDS: 12
+      CORS_ORIGINS: http://localhost:5173
+      SEED_DEV_USERS: "true"
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - "3000:3000"
+    volumes:
+      - api_uploads:/app/uploads
+
+volumes:
+  pgdata:
+  api_uploads:
